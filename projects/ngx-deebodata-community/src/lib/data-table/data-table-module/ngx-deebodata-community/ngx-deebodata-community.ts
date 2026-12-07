@@ -95,6 +95,7 @@ export class NgxDeebodataCommunity {
       rows: DataRow[] = [];
       aboveHgt = signal<number>(0);
       belowHgt = signal<number>(0);
+      sumAboveBelowHgts: number = 0;
       rnBTop = signal<number>(0);
       dtChecks: number[] = [];
       rowNos: RowNumber[] = [];
@@ -849,6 +850,7 @@ export class NgxDeebodataCommunity {
                         this.dataTableService.currMapping[z] = z
                     }
                     this.belowHgt.set(total*defNum)
+                    this.sumAboveBelowHgts = (total*defNum)
                 }
                 
                 this.setColsOnVisScreen()
@@ -1036,12 +1038,20 @@ export class NgxDeebodataCommunity {
             this.verticalRest = top;
         }
 
-    handleScrollEnd(): any {
-        if(!this.dataTableService.listenForScroll())
+    abvBelowHgtsOk(): boolean {
+        return (this.aboveHgt()+this.belowHgt()) === this.sumAboveBelowHgts;
+    }
+
+    handleScrollEnd(force?: boolean): any {
+        if(!this.dataTableService.listenForScroll() && !force)
             return;
         this.fixRowContainer(0)
         this.isScrolling = false
         this.lockVScroll = false
+        if(!this.abvBelowHgtsOk()){
+            const dtb = this.dataTableBody.nativeElement;
+            return this.renderCurrData(false, null, dtb.scrollTop, dtb.scrollLeft)
+        }
         timer(0).subscribe( () => { 
             this.dataTableService.autoScrollOnEdit = false
             this.setColsOnVisScreen()
@@ -1264,6 +1274,8 @@ export class NgxDeebodataCommunity {
     }
 
     gapStop: number = 0
+    vertScrollTO: Subscription = new Subscription;
+    vertScrollListRestartTO: Subscription = new Subscription;
 
     execVertScrollDown(cols: string[], colLen: number, currTop: number, force?: boolean) {
         let gap = this.dataTableService.tblBot - this.getLastRowBot();
@@ -1273,10 +1285,14 @@ export class NgxDeebodataCommunity {
         if(this.gapStop >= 2){
             this.dataTableService.listenForScroll.set(false)
             this.gapStop = 0;
-            timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.dataTableBody?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
-            return this.handleScrollEnd();
+            try{
+                this.vertScrollTO?.unsubscribe()
+                this.vertScrollListRestartTO?.unsubscribe()
+            }catch(e){}
+            this.vertScrollListRestartTO = timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.dataTableBody?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
+            return this.handleScrollEnd(true);
         }
-        timer(0).subscribe( () => {
+        this.vertScrollTO = timer(0).subscribe( () => {
             let h = 0
             let rows = []
             let canAdd = 0
@@ -1852,7 +1868,7 @@ export class NgxDeebodataCommunity {
             }catch(e){}
         }
 
-    renderCurrData(reset: boolean, field?: any): any {//filter val
+    renderCurrData(reset: boolean, field?: any, top?: number, left?: number): any {//filter val
         const thead = this.dataTableHeaders.nativeElement
         const tbody = this.dataTableBody.nativeElement
         const tbodyX = tbody.scrollLeft
@@ -1962,6 +1978,7 @@ export class NgxDeebodataCommunity {
                         this.dataTableService.currMapping[z] = z
                 }
                 this.belowHgt.set(total*defNum)
+                this.sumAboveBelowHgts = (total*defNum)
                 if(!reset){
                     if (typeof Worker !== 'undefined') {
                         // Create a new
@@ -1977,7 +1994,14 @@ export class NgxDeebodataCommunity {
                 }
             }
             this.dataTableService.setIdealColumnWidth.next(true)
-            timer(0).subscribe( () => { this.setRowSelChecksPlacement(); this.setHoldingCheckCls() })
+            timer(0).subscribe( () => { 
+                this.setRowSelChecksPlacement(); 
+                this.setHoldingCheckCls() 
+                if(top)
+                    tbody.scrollTop = top
+                if(left)
+                    tbody.scrollLeft = left;
+            })
         }
     }
 
