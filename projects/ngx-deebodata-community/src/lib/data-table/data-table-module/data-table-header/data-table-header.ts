@@ -57,7 +57,7 @@ export class DataTableHeader {
   }
 
   ngAfterViewInit() {
-    if(this.columnHeader.dataType === "date"){
+    if(this.columnHeader.dataType === "date" || this.columnHeader.dataType === "number"){
         setTimeout( () => {
             this.filterInputEl?.nativeElement.addEventListener("change", e => { this.filterDateOnKeyUp(e) })
         })
@@ -117,9 +117,7 @@ export class DataTableHeader {
   }
 
   filterDateOnKeyUp(event: any) {
-    const elId: string = event.target?.id?.replace(/filter/g, "")
-    const field: string = this.common.replaceUniSep(elId)
-    this.filterOnKeyUp(event, field, event.target.value)
+    this.filterOnKeyUp(event, this.columnHeader.column, event.target.value)
   }
 
   filterOnKeyUp(event:any, field: string, val: any, manual?: any) {

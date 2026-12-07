@@ -1263,9 +1263,19 @@ export class NgxDeebodataCommunity {
         return els[els.length-1]?.getBoundingClientRect()?.bottom || this.dataTableService.tblBot;
     }
 
+    gapStop: number = 0
+
     execVertScrollDown(cols: string[], colLen: number, currTop: number, force?: boolean) {
         let gap = this.dataTableService.tblBot - this.getLastRowBot();
         this.fixRowContainer(gap)
+        if((currTop-this.verticalRest)%this.dataTableService.defltRHgtNum === 0)//still not sure what the problem is here
+            this.gapStop += 1;
+        if(this.gapStop >= 3){
+            this.dataTableService.listenForScroll.set(false)
+            this.gapStop = 0;
+            timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.dataTableBody?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
+            return this.handleScrollEnd();
+        }
         timer(0).subscribe( () => {
             let h = 0
             let rows = []
@@ -1325,7 +1335,11 @@ export class NgxDeebodataCommunity {
 
     execVertScrollUp(cols: string[], colLen: number, currTop: number, force?: boolean) {
         let gap = this.getFirstRowTop() - this.dataTableService.tblTop
+        if(this.belowHgt() === 0 && this.aboveHgt() < 10000){//gets rid of scroll jank on smaller data sets
+            this.fixRowContainer(0)
+        } else {
         this.fixRowContainer(-gap)
+        }
         timer(0).subscribe( () => {
             let h = 0
             let rows = []
@@ -1393,7 +1407,8 @@ export class NgxDeebodataCommunity {
         const head = this.dataTableHeaders.nativeElement
         const diff = (abv?.getBoundingClientRect().bottom || 0) - (head?.getBoundingClientRect().bottom || 0);
         if(diff > 0){
-            this.aboveHgt.set(this.aboveHgt() - diff);
+            const mod = diff%this.dataTableService.defltRHgtNum
+            this.aboveHgt.set(this.aboveHgt() - (diff-mod));
             this.setRowSelChecksPlacement()
             this.setLastRowIndex()
             this.cleanRowChecks()
