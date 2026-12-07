@@ -1270,7 +1270,7 @@ export class NgxDeebodataCommunity {
         this.fixRowContainer(gap)
         if((currTop-this.verticalRest)%this.dataTableService.defltRHgtNum === 0)//still not sure what the problem is here
             this.gapStop += 1;
-        if(this.gapStop >= 3){
+        if(this.gapStop >= 2){
             this.dataTableService.listenForScroll.set(false)
             this.gapStop = 0;
             timer(0).subscribe( () => { this.dataTableService.listenForScroll.set(true); this.dataTableBody?.nativeElement.scrollBy(0,(currTop === 0 ? 1 : -1)) })
